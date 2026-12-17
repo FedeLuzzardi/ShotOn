@@ -46,7 +46,7 @@ async function pick(shot,k,file){try{const id=await putImg(await C.fromFile(file
 let irisN=0;const iris=c=>{const id='ir'+ ++irisN;return `<svg class="${c}" viewBox="-50 -50 100 100" aria-hidden="true"><clipPath id="${id}"><circle r="47"/></clipPath><g clip-path="url(#${id})"><path class="bl"/><path class="ln"/></g><circle class="rg" r="47"/></svg>`};
 function irisSet(s,r,ms=260){if(!s)return;const N=8,draw=r=>{const q=Math.max(1.5,r*47),tw=(1-r)*1.15,P=[...Array(N)].map((_,i)=>{const a=i/N*2*Math.PI+tw;return[Math.cos(a)*q,Math.sin(a)*q]}),f=x=>x.toFixed(2);let ln='';P.forEach((p,i)=>{const o=P[(i+1)%N],dx=p[0]-o[0],dy=p[1]-o[1],l=Math.hypot(dx,dy)||1;ln+=`M${f(o[0])} ${f(o[1])}L${f(p[0]+dx/l*100)} ${f(p[1]+dy/l*100)}`});
     $('.bl',s).setAttribute('d','M-60-60H60V60H-60zM'+P.reverse().map(p=>f(p[0])+' '+f(p[1])).join('L')+'z');$('.ln',s).setAttribute('d',ln)};
-  const a=s._r??r,t0=performance.now();s._r=r;cancelAnimationFrame(s._f);if(a===r||matchMedia('(prefers-reduced-motion:reduce)').matches)return draw(r);const go=t=>{const k=Math.min(1,(t-t0)/ms),e=ms>1000?(k<.5?4*k**3:1-(2-2*k)**3/2):1-(1-k)**3;draw(a+(r-a)*e);if(k<1)s._f=requestAnimationFrame(go)};s._f=requestAnimationFrame(go)}
+  const a=s._r??r,t0=performance.now();s._r=r;cancelAnimationFrame(s._f);if(a===r||matchMedia('(prefers-reduced-motion:reduce)').matches)return draw(r);const go=t=>{const k=Math.min(1,(t-t0)/ms),e=1-(1-k)**3;draw(a+(r-a)*e);if(k<1)s._f=requestAnimationFrame(go)};s._f=requestAnimationFrame(go)}
 
 /* ---------- Scatta ---------- */
 let seq=0;
@@ -175,11 +175,20 @@ function ingresso(){const r=cur(),g=S.conf(),L=M.live(D.shots).filter(s=>D.rolls
   document.querySelector('meta[name=theme-color]').content='#fffdf4';irisSet($('.iz'),.12);
   if(r)$('#go').onclick=()=>{set.last=r.id;saveSet();location.hash='#/scatta'};
   $$('[data-r]').forEach(b=>b.onclick=()=>{set.last=b.dataset.r;E.ok=false;saveSet();location.hash='#/scatta'});$('#new').onclick=()=>carica();fill(view)}
-// Apertura: l'otturatore resta chiuso finché non lo tocchi. Premendo si socchiude, al rilascio si apre.
-function apertura(){const o=$('#intro');if(!o)return;o.insertAdjacentHTML('afterbegin',iris('ii'));const s=$('.ii',o),ap=$('#app');let via=false;irisSet(s,0);ap.inert=true;o.focus({preventScroll:true});
-  const su=()=>{if(!via){o.classList.remove('dn');irisSet(s,0,260)}};
-  o.onpointerdown=()=>{if(via)return;o.classList.add('dn');buzz(8);irisSet(s,.13,240)};o.onpointercancel=su;o.onpointerleave=su;
-  o.onclick=()=>{if(via)return;via=true;ap.inert=false;o.classList.add('dn','go');buzz([12,50,18]);irisSet(s,.8,1700);setTimeout(()=>o.remove(),matchMedia('(prefers-reduced-motion:reduce)').matches?0:1500)}}
+// Apertura: l'otturatore resta chiuso finché non lo tocchi, poi si apre in un solo movimento.
+// Le lamelle sono su un canvas grande come lo schermo, così ogni fotogramma costa poco anche ai telefoni lenti.
+function apertura(){const o=$('#intro');if(!o)return;const ap=$('#app'),cv=document.createElement('canvas'),g=cv.getContext('2d');let w,H,R,k=0,via=false;ap.inert=true;
+  const draw=e=>{const r=e,q=r*R,tw=(1-r)*1.15,P=[...Array(8)].map((_,i)=>{const a=i*Math.PI/4+tw;return[w/2+Math.cos(a)*q,H/2+Math.sin(a)*q,a]});
+    g.globalCompositeOperation='source-over';g.fillStyle='#33170d';g.fillRect(0,0,w,H);
+    g.strokeStyle='#7a4a2c';g.lineWidth=3;g.beginPath();P.forEach((p,i)=>{const n=P[(i+1)%8],a=(p[2]+n[2]+(i===7?2*Math.PI:0))/2-Math.PI/2;g.moveTo(n[0],n[1]);g.lineTo(p[0]+Math.cos(a)*R*2,p[1]+Math.sin(a)*R*2)});g.stroke();
+    if(q>0){g.globalCompositeOperation='destination-out';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();g.globalCompositeOperation='source-over';g.stroke()}};
+  const ease=x=>.3*x+.7*x*x*(3-2*x),size=()=>{w=innerWidth;H=innerHeight;R=Math.hypot(w,H)*.555;const d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(w*d);cv.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);draw(ease(k))};
+  size();o.prepend(cv);o.classList.add('on');addEventListener('resize',size);o.focus({preventScroll:true});
+  const fine=()=>{removeEventListener('resize',size);ap.inert=false;o.remove()};
+  const apri=()=>{if(via)return;via=true;o.classList.add('go');if(matchMedia('(prefers-reduced-motion:reduce)').matches)return fine();let t0=null;
+    // se un fotogramma tarda, l'animazione prosegue da dov'era invece di saltare avanti
+    const go=t=>{k=Math.min(1,k+(t0===null?16:Math.min(34,t-t0))/1400);t0=t;draw(ease(k));k<1?requestAnimationFrame(go):fine()};requestAnimationFrame(go)};
+  o.onpointerdown=e=>{if(e.isPrimary)apri()};o.onclick=()=>{apri();buzz([12,50,18])}}
 
 /* ---------- Impostazioni ---------- */
 const dl=(n,t,ty)=>{const a=document.createElement('a');a.href=URL.createObjectURL(t instanceof Blob?t:new Blob([t],{type:ty}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
