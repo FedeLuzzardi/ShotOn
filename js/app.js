@@ -257,6 +257,8 @@ function route(){const[,a,id]=(location.hash||'#/').split('/');document.body.cla
   $$('#nav a').forEach((n,i)=>n.toggleAttribute('aria-current',i===(!a?0:a==='scatta'?1:a==='rullini'||a==='rullino'||a==='scatto'?2:-1)));
   if(!a)ingresso();else if(a==='scatta')scatta();else if(a==='rullino')rullino(id);else if(a==='scatto')scatto(id);else if(a==='impostazioni')imposta(id);else if(a==='accesso')accesso();else if(a==='iscritti')id?iscritto(id):iscritti();else rullini()}
 addEventListener('hashchange',route);
+// niente menu del browser tenendo premuto su testi, foto e collegamenti
+addEventListener('contextmenu',e=>{if(!e.target.closest?.('input,textarea,#cap,#po'))e.preventDefault()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){C.stop();G.stop();seq++}else{if((location.hash||'#/').split('/')[1]==='scatta')route();sync()}});
 // luoghi rimasti senza nome perché scattati offline
 async function names(){for(const s of M.live(D.shots))if(s.lat!=null&&!s.place&&!s.ask){const n=await G.name(s.lat,s.lng);if(!navigator.onLine)return;if(n&&!D.shots[s.id].place)rec('shots',{id:s.id,place:n});else if(!n)s.ask=1}}
