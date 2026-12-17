@@ -46,7 +46,7 @@ async function pick(shot,k,file){try{const id=await putImg(await C.fromFile(file
 let irisN=0;const iris=c=>{const id='ir'+ ++irisN;return `<svg class="${c}" viewBox="-50 -50 100 100" aria-hidden="true"><clipPath id="${id}"><circle r="47"/></clipPath><g clip-path="url(#${id})"><path class="bl"/><path class="ln"/></g><circle class="rg" r="47"/></svg>`};
 function irisSet(s,r,ms=260){if(!s)return;const N=8,draw=r=>{const q=Math.max(1.5,r*47),tw=(1-r)*1.15,P=[...Array(N)].map((_,i)=>{const a=i/N*2*Math.PI+tw;return[Math.cos(a)*q,Math.sin(a)*q]}),f=x=>x.toFixed(2);let ln='';P.forEach((p,i)=>{const o=P[(i+1)%N],dx=p[0]-o[0],dy=p[1]-o[1],l=Math.hypot(dx,dy)||1;ln+=`M${f(o[0])} ${f(o[1])}L${f(p[0]+dx/l*100)} ${f(p[1]+dy/l*100)}`});
     $('.bl',s).setAttribute('d','M-60-60H60V60H-60zM'+P.reverse().map(p=>f(p[0])+' '+f(p[1])).join('L')+'z');$('.ln',s).setAttribute('d',ln)};
-  const a=s._r??r,t0=performance.now();s._r=r;cancelAnimationFrame(s._f);if(a===r||matchMedia('(prefers-reduced-motion:reduce)').matches)return draw(r);const go=t=>{const k=Math.min(1,(t-t0)/ms),e=1-(1-k)**3;draw(a+(r-a)*e);if(k<1)s._f=requestAnimationFrame(go)};s._f=requestAnimationFrame(go)}
+  const a=s._r??r,t0=performance.now();s._r=r;cancelAnimationFrame(s._f);if(a===r||matchMedia('(prefers-reduced-motion:reduce)').matches)return draw(r);const go=t=>{const k=Math.min(1,(t-t0)/ms),e=ms>1000?(k<.5?4*k**3:1-(2-2*k)**3/2):1-(1-k)**3;draw(a+(r-a)*e);if(k<1)s._f=requestAnimationFrame(go)};s._f=requestAnimationFrame(go)}
 
 /* ---------- Scatta ---------- */
 let seq=0;
@@ -175,10 +175,11 @@ function ingresso(){const r=cur(),g=S.conf(),L=M.live(D.shots).filter(s=>D.rolls
   document.querySelector('meta[name=theme-color]').content='#fffdf4';irisSet($('.iz'),.12);
   if(r)$('#go').onclick=()=>{set.last=r.id;saveSet();location.hash='#/scatta'};
   $$('[data-r]').forEach(b=>b.onclick=()=>{set.last=b.dataset.r;E.ok=false;saveSet();location.hash='#/scatta'});$('#new').onclick=()=>carica();fill(view)}
-// Apertura: l'otturatore chiuso si apre sull'app
-async function apertura(){const o=$('#intro');if(!o)return;const fine=()=>o.remove();if(matchMedia('(prefers-reduced-motion:reduce)').matches)return fine();
-  o.insertAdjacentHTML('afterbegin',iris('ii'));const s=$('.ii',o);irisSet(s,.02);o.classList.add('on');await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,700))]);
-  setTimeout(()=>{o.classList.add('go');setTimeout(()=>irisSet(s,.78,700),110);setTimeout(fine,860)},480)}
+// Apertura: l'otturatore resta chiuso finché non lo tocchi. Premendo si socchiude, al rilascio si apre.
+function apertura(){const o=$('#intro');if(!o)return;o.insertAdjacentHTML('afterbegin',iris('ii'));const s=$('.ii',o),ap=$('#app');let via=false;irisSet(s,0);ap.inert=true;o.focus({preventScroll:true});
+  const su=()=>{if(!via){o.classList.remove('dn');irisSet(s,0,260)}};
+  o.onpointerdown=()=>{if(via)return;o.classList.add('dn');buzz(8);irisSet(s,.13,240)};o.onpointercancel=su;o.onpointerleave=su;
+  o.onclick=()=>{if(via)return;via=true;ap.inert=false;o.classList.add('dn','go');buzz([12,50,18]);irisSet(s,.8,1700);setTimeout(()=>o.remove(),matchMedia('(prefers-reduced-motion:reduce)').matches?0:1500)}}
 
 /* ---------- Impostazioni ---------- */
 const dl=(n,t,ty)=>{const a=document.createElement('a');a.href=URL.createObjectURL(t instanceof Blob?t:new Blob([t],{type:ty}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
@@ -262,5 +263,5 @@ async function names(){for(const s of M.live(D.shots))if(s.lat!=null&&!s.place&&
 addEventListener('online',()=>{names();sync()});
 (async()=>{try{const d=await db.get('kv','data');if(d)D=M.merge(M.blank(),d)}catch{toast('Archivio non disponibile in questa finestra')}route();apertura();sync();names();if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
   // una versione nuova si attiva subito se l'app è appena stata aperta, altrimenti alla prossima apertura
-  if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(performance.now()<1e4&&!dlg.open&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))location.reload()},{once:true});
+  if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{if($('#intro:not(.go)'))return location.reload();if(performance.now()<1e4&&!dlg.open&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))location.reload()},{once:true});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}})();
