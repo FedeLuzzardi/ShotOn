@@ -10,7 +10,7 @@ export const tvRange=c=>TV.filter(t=>t.e<=Math.round(Math.log2(c?.tmax||1000))&&
 // off: stop che mancano (negativo) o avanzano (positivo) quando la fotocamera non ci arriva.
 export function pairs(ev100,iso,cam){
   const A=apRange(cam),T=tvRange(cam),ev=ev100+Math.log2(iso/100),out=[];
-  for(const a of A){const t=T.find(x=>Math.abs(x.e-(ev-a.e))<=.5);if(t&&!out.some(p=>p.t===t.n&&p.a===a.n))out.push({t:t.n,a:a.n})}
+  for(const a of A){const t=T.find(x=>Math.abs(x.e-(ev-a.e))<=.5);if(t&&out.length===1&&out[0].t===t.n)continue;if(t)out.push({t:t.n,a:a.n})}
   if(out.length)return{list:out,off:0};
   const dark=ev<A[0].e+T[0].e,a=dark?A[0]:A.at(-1),t=dark?T[0]:T.at(-1);
   return{list:[{t:t.n,a:a.n}],off:Math.round((ev-a.e-t.e)*10)/10}}
