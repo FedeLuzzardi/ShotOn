@@ -230,4 +230,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){C.stop();G
 // luoghi rimasti senza nome perché scattati offline
 async function names(){for(const s of M.live(D.shots))if(s.lat!=null&&!s.place&&!s.ask){const n=await G.name(s.lat,s.lng);if(!navigator.onLine)return;if(n&&!D.shots[s.id].place)rec('shots',{id:s.id,place:n});else if(!n)s.ask=1}}
 addEventListener('online',()=>{names();sync()});
-(async()=>{try{const d=await db.get('kv','data');if(d)D=M.merge(M.blank(),d)}catch{toast('Archivio non disponibile in questa finestra')}route();sync();names();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+(async()=>{try{const d=await db.get('kv','data');if(d)D=M.merge(M.blank(),d)}catch{toast('Archivio non disponibile in questa finestra')}route();sync();names();if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
+  // una versione nuova si attiva subito se l'app è appena stata aperta, altrimenti alla prossima apertura
+  if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(performance.now()<1e4&&!dlg.open&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))location.reload()},{once:true});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}})();
